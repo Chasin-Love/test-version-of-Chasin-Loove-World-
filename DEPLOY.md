@@ -73,3 +73,33 @@ git tag v15.0.0 && git push origin v15.0.0
 
 → a GitHub Release appears with `MY-UNIVERSE_*_x64-setup.exe` (Windows),
 `.deb` and `.AppImage` (Linux). Users just download from the Releases page.
+
+## 4. Vercel auto-deploy (web, 2026-12-15)
+
+The Vercel project `test-version-of-chasin-loove-world` is now connected to this
+GitHub repo on `main`: every push deploys the web build automatically, no local
+build or download needed.
+
+**Why `vercel.json` exists at the repo root (added 2026-12-15).** The repo ships
+two targets, web (Vite) and desktop (Tauri/Rust). Left to its own guesses,
+Vercel detected the Tauri crate first and ran `cargo build -p my-universe`,
+which died on `gdk-sys` needing the Linux GTK dev headers (`gdk-3.0.pc`) that a
+web build host does not carry. `vercel.json` pins the web target explicitly:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "node --max-old-space-size=4096 node_modules/vite/bin/vite.js build",
+  "outputDirectory": "dist",
+  "installCommand": "npm install"
+}
+```
+
+- `buildCommand` runs the Vite web build only; it deliberately skips the
+  `esbuild server/index.ts` half of `npm run build` (the server bundle is for
+  self-hosting, section 2; Vercel serves `dist` statically).
+- Static-host caveat from the top of this file still applies: `/api/realities/*`
+  404s on the static deployment; the API needs the self-host route.
+- First failed deploy (63a4eee, 2026-12-15 16:56 IST) was the gdk-sys case
+  above; the vercel.json push is the fix.
