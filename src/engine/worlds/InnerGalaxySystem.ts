@@ -36,6 +36,10 @@ export class InnerGalaxySystem {
   private get bhSys(): UniverseEngine['bhSys'] { return this.eng.bhSys; }
   private get portal(): UniverseEngine['portal'] { return this.eng.portal; }
   private get kamuiTimer(): number { return this.eng.kamuiTimer; }
+  /* R112 — a multiverse-sphere click parks its galaxy here until the eject's
+     Kamui settles; see flushDeferredGalaxyEntry. */
+  private deferredGalaxyEntry: GalaxyData | null = null;
+  private deferredEntryDeadline = 0;
   private get bootIntro(): boolean { return this.eng.bootIntro; }
   private get universeDriverOn(): boolean { return this.eng.universeDriverActive; }
   private get driverGalaxyScope(): UniverseEngine['driverGalaxyScope'] { return this.eng.driverGalaxyScope; }
@@ -674,6 +678,29 @@ export class InnerGalaxySystem {
   cancelGalaxyDive() {
     this.galaxyDive = null;
     this.galaxyInnerFocus = false;
+    this.deferredGalaxyEntry = null;
+  }
+
+  /** R112 — fire a galaxy entry parked by a multiverse-sphere click, on the
+      first frame the eject's Kamui has settled and the stage is the web.
+      Deadline-guarded so a stale park (the traveler changed their mind and
+      opened a portal instead) can never fire late and surprise them. */
+  flushDeferredGalaxyEntry() {
+    if (!this.deferredGalaxyEntry) return;
+    if (performance.now() > this.deferredEntryDeadline) { this.deferredGalaxyEntry = null; return; }
+    if (this.cosmicStage !== 'web' || this.kamuiTimer > 0 || this.portal.phase !== 'idle' || this.bootIntro) return;
+    const gal = this.deferredGalaxyEntry;
+    this.deferredGalaxyEntry = null;
+    if (gal.isHomeGalaxy) {
+      this.releaseInnerWorld();
+      this.beginGalaxyEntry(gal);
+      return;
+    }
+    if (this.beginGalaxyEntry(gal)) {
+      if (this.innerFocusBodyId) { this.innerFocusBodyId = null; this.cb.onSelectInnerWorld?.(null); }
+      this.rig.clearPan();
+      this.rig.setOrbit(null, 1.08);
+    }
   }
 
   /** Enter a galaxy with a plain camera zoom: the dial eases from the web
@@ -723,10 +750,18 @@ export class InnerGalaxySystem {
     this.focusId = null;
     this.realityFocused = false;
     this.activeGalaxyName = gal.name;
+    /* R112 — a click in the multiverse sphere must LAND, not just warp. The
+       old path warped to the web stage and stopped at a bare focus, so the
+       click's Kamui played and then the camera stood there forever: every
+       galaxy clicked from the sphere, home or not, was unenterable. The
+       eject's own Kamui is still playing when the warp hands over, and the
+       entry guard refuses a mid-Kamui start, so the entry is parked in
+       deferredGalaxyEntry and flushDeferredGalaxyEntry() fires it on the
+       first frame the gates are open (8 s deadline, then dropped). */
     if (this.cosmicStage === 'multiverse') {
-    if (this.cosmicStage === 'multiverse') { this.beginStageWarp('toWeb', CameraRig.zoomTOf(26000), () => { this.galaxyFocusId = gal.id; }); return; }
-      this.galaxyFocusId = gal.id;
-      this.rig.setZoomTarget(CameraRig.zoomTOf(26000));
+      this.deferredGalaxyEntry = gal;
+      this.deferredEntryDeadline = performance.now() + 8000;
+      this.beginStageWarp('toWeb', CameraRig.zoomTOf(26000), () => { this.galaxyFocusId = gal.id; });
       return;
     }
     if (gal.isHomeGalaxy) {

@@ -2236,6 +2236,7 @@ export class UniverseEngine {
     });
 this.updateBodies(dt);
     this.applyKamuiFrame(wallDt); /* R103 — the theater rides the wall clock (see the two-clock note above) */
+    this.innerGalaxy.flushDeferredGalaxyEntry(); /* R112 — land the galaxy a multiverse-sphere click parked */
     /* R92 decree law: while the driver owns the sky, Living Gravity's
        osculating-element writer stands down — the session IS the living
        gravity now (mutual, real, the vault at its full 10 M☉). The toggle

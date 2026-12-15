@@ -924,6 +924,19 @@ galaxyFocusId branch), the flip fires inside the disc's reach, and the dial glid
 to the 140-unit system frame. Verified seeded + forged in the test browser (zero
 console errors). Full report: `docs/ROUND-111-THE-DIVE-THAT-LANDS-2026-12-15.md`.
 
+**R112 — the parked entry (fixed 2026-12-15):** from the multiverse sphere, a
+click warped the camera to the web stage but the dive never started: the warp
+callback runs synchronously while the eject Kamui is still playing
+(`kamuiTimer > 0`), and the dive guard refuses any entry during a Kamui, so the
+call bounced off and left a bare `focusId` (zoom, no dive). R112: entry calls
+that land during the eject are parked (`deferredGalaxyEntry` + an 8 s deadline,
+`InnerGalaxySystem`) and `flushDeferredGalaxyEntry()` fires them on the first
+free frame from `engine.tick()` (stage matching, `kamuiTimer === 0`, portal
+idle, no boot intro); `cancelGalaxyDive()` clears the park. Verified with a
+real mouse click in the test browser: warp lands, entry parked, dive starts at
+Kamui release, def cleared, zero console errors. Full report:
+`docs/ROUND-112-THE-PARKED-ENTRY-2026-12-15.md`.
+
 ### 8.3 Reality lifecycle
 
 - **Switching** = a pure pointer flip: `state.activeRealityId = r.id` + `ensureBucket` — then the
