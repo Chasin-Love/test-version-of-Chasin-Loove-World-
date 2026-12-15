@@ -937,6 +937,20 @@ real mouse click in the test browser: warp lands, entry parked, dive starts at
 Kamui release, def cleared, zero console errors. Full report:
 `docs/ROUND-112-THE-PARKED-ENTRY-2026-12-15.md`.
 
+**R113 — the way back out + chrome legibility (2026-12-15, in progress):** the
+back-navigation lock the traveler hit is verified fixed end to end in the test
+browser: a real click enters a non-home galaxy, the dive lands inside, and
+wheeling out releases the inner system, clears `galaxyFocus`, crosses
+WEB_CEILING and rides the Kamui warp back to the multiverse with zero console
+errors (`scripts/verify/backnav3-diag.mjs`). A stress pass cycling
+multiverse → web → multiverse shows the stage doors settle cleanly each time
+(4 transitions, no oscillation, no errors). First visible fix shipped: the
+chrome HUD (wordmark + local-time readout) was illegible over the reality
+marble's bright additive glow; `.chrome`/`.wordmark` now carry a soft dark
+text halo (`index.css`). Flicker chase continues: no stage-logic source found
+yet in the door cycles; one suspect from the traveler's screenshot is the
+faceted edge of the marble's glass/glow against the sky dome.
+
 ### 8.3 Reality lifecycle
 
 - **Switching** = a pure pointer flip: `state.activeRealityId = r.id` + `ensureBucket` — then the

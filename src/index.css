@@ -36,6 +36,16 @@ html, body {
 .chrome { transition: opacity 1.2s ease; }
 .chrome.idle { opacity: 0; pointer-events: none; }
 
+/* R113 — chrome legibility over bright additive glow: on the multiverse
+   stage the reality marble's blaze and the halo sprites wash the white HUD
+   text out (the wordmark and the local-time readout vanished into the
+   glow in the traveler's screenshot). A soft dark halo keeps every chrome
+   line readable without boxing it in. */
+.chrome,
+.wordmark {
+  text-shadow: 0 1px 10px rgba(2, 4, 9, 0.95), 0 0 3px rgba(2, 4, 9, 0.85);
+}
+
 .wordmark {
   font-family: var(--font-display);
   letter-spacing: 0.34em;
