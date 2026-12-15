@@ -103,3 +103,13 @@ web build host does not carry. `vercel.json` pins the web target explicitly:
   404s on the static deployment; the API needs the self-host route.
 - First failed deploy (63a4eee, 2026-12-15 16:56 IST) was the gdk-sys case
   above; the vercel.json push is the fix.
+
+**Resolution (18:05 IST, 2026-12-15).** A second Vercel project, `chasin-love-world`,
+built the web app successfully and is now the live home:
+**https://chasin-love-world.vercel.app**. Verified served code contains the Round 109
+galaxy-vault isolation (`galaxyVaults` object key present in the index bundle) and the
+Round 110 black hole fix (`ucriticalb`/`ustepsize`/`ublackbody` shader-marker strings
+present in the served `engine-Bpc2tRrP.js`; absent from the old engine chunk
+`engine-CLfIm9gR.js`). The old project `test-version-of-chasin-loove-world` is
+superseded; its deploys kept failing and it still serves the pre-Round-109 bundle.
+Use the new URL; the old project can be deleted in the Vercel dashboard.
