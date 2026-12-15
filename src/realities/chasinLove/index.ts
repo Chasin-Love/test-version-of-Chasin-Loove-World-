@@ -91,7 +91,7 @@ export const chasinLoveReality: RealityConfig = {
   }
 ],
   entries: [],
-  galaxyCountHint: 1,
+  galaxyCountHint: 4,
 };
 
 export * from './surface';

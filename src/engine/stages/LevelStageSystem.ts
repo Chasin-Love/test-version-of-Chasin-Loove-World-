@@ -1241,7 +1241,11 @@ void main(){
        the focus flags must follow, or a stale galaxyInnerFocus makes the next
        click read as a background click and yank the camera to the galaxy band */
     this.galaxyInnerFocus = false;
-    this.galaxyFocusId = null;
+    /* a dive flight in flight keeps its focus: the roster was just rebuilt
+       with the same seeded layout (ids stable), so the dive should still
+       land. Dropping the focus here sent the camera to the origin instead
+       of the clicked galaxy and the isolated realm never opened. */
+    if (this.eng.galaxyDive === null) this.galaxyFocusId = null;
 
 
     const galaxies = reality.galaxies ?? [];

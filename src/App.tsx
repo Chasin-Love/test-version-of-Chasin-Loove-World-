@@ -705,7 +705,17 @@ export default function App() {
     }
   }, [entriesSigAurora]);
 
-  /* sync reality and dimensional barrier when active reality shifts */
+  /* sync reality and dimensional barrier when active reality shifts.
+     Signature-guarded like the effects below: the store hands out fresh
+     view identities on every notify (a toast, a heartbeat sync), and an
+     identity-only dep re-fired setReality for the SAME reality — its
+     galaxy-stage rebuild then dropped a galaxy dive's focus one frame
+     after the click, so the camera flew to the origin and the isolated
+     realm never opened. Content that did not change must not rebuild. */
+  const realitySyncSig = useMemo(
+    () => JSON.stringify([state.activeRealityId, state.customRealityDescriptions]),
+    [state.activeRealityId, state.customRealityDescriptions]
+  );
   useEffect(() => {
     const eng = engineRef.current;
     if (!eng) return;
@@ -716,9 +726,12 @@ export default function App() {
       ? getReality(state.activeRealityId, state.customRealityDescriptions) ?? null
       : null;
     /* the live container (this reality's actual worlds/pages) feeds the
-       engine — user-added bodies survive every warp */
+       engine — user-added bodies survive every warp. Bodies and entries
+       have their own signature-guarded sync below, so body churn alone
+       must not re-run this (a body add mid-dive would kill the flight). */
     eng.setReality(r, state.bodies, state.entries);
-  }, [state.activeRealityId, state.customRealityDescriptions]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [realitySyncSig]);
 
   /* Round 14 — physics toggles ride store state into the engine. engineReady
      re-fires this after the async boot so the engine's first state is the
