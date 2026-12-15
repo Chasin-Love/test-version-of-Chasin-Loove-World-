@@ -528,6 +528,10 @@ export const realityActions = {
     if (g.isHomeGalaxy) return; /* the home galaxy anchors the whole hierarchy */
     const next = roster.filter((x) => x.id !== galaxyId);
     commitGalaxyRoster(realityId, next, `[Genesis] Galaxy dissolved: ${g.name}`);
+    /* total isolation: a dissolved galaxy's private vault world goes with it */
+    const rb = state.realities?.[realityId];
+    if (rb?.galaxyVaults?.[galaxyId]) delete rb.galaxyVaults[galaxyId];
+    if (state.activeGalaxyId === galaxyId) { state.activeGalaxyId = null; notify(); }
   },
 
   /** Moves the "home" marker (the galaxy that hosts the anchor star system). */
@@ -537,6 +541,11 @@ export const realityActions = {
     if (!target) return;
     roster.forEach((g) => { g.isHomeGalaxy = g.id === galaxyId; });
     commitGalaxyRoster(realityId, [...roster], `[Genesis] Home galaxy set: ${target.name}`);
+    /* the new home takes over the reality's own vault; drop its stale private
+       container so nothing is ever shadowed or duplicated */
+    const rb = state.realities?.[realityId];
+    if (rb?.galaxyVaults?.[galaxyId]) delete rb.galaxyVaults[galaxyId];
+    if (state.activeGalaxyId === galaxyId) { state.activeGalaxyId = null; notify(); }
   },
 
 };

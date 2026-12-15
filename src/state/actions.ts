@@ -5,6 +5,7 @@ import { realityActions } from './actions/realities';
 import { bodyActions } from './actions/bodies';
 import { entryActions } from './actions/entries';
 import { vaultActions } from './actions/vault';
+import { setActiveGalaxyScope } from './actions/shared';
 import { portabilityActions } from './actions/portability';
 
 export const actions = {
@@ -13,4 +14,5 @@ export const actions = {
   ...bodyActions,
   ...entryActions,
   ...vaultActions,
+  setActiveGalaxyScope,
 };

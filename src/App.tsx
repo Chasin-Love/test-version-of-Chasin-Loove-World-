@@ -437,6 +437,7 @@ export default function App() {
            dove straight into the home stellar system, skipping the web —
            the arrival the author called a lack of logic. */
         engineRef.current?.zoomToHierarchy(2);
+        actions.setActiveGalaxyScope(null);
       },
       onDoubleClickReality: (realityId) => {
         setAdvancedReality({ realityId, focusGalaxyId: null });
@@ -453,6 +454,7 @@ export default function App() {
           chime(880);
         }
         setActiveGalaxyId(galaxyId);
+        actions.setActiveGalaxyScope(galaxyId);
         engineRef.current?.enterGalaxy(realityId, galaxyId);
         toast(`⌖ ${gal.name} — ${r.name}`);
         chime(760);
@@ -615,7 +617,7 @@ export default function App() {
         else if (mode === 'vault') closeVault();
         return;
       }
-      if (e.key === 'h' || e.key === 'H') { eng.resetView(); setMode('space'); eng.exitCoreMode(); toast('returning home'); }
+      if (e.key === 'h' || e.key === 'H') { eng.resetView(); actions.setActiveGalaxyScope(null); setMode('space'); eng.exitCoreMode(); toast('returning home'); }
       if (e.key === 'c' || e.key === 'C') {
         if (mode === 'core') closeCore();
         else { eng.enterCoreMode(); eng.setConnections(getState().connections.map((c) => [c.a, c.b] as [string, string])); setMode('core'); setAudioMode('core'); }
@@ -1158,6 +1160,7 @@ export default function App() {
                 toast(`Quantum Warp: Traveled into Reality — ${r.name}`);
                 chime(880);
                 engineRef.current?.resetView();
+                actions.setActiveGalaxyScope(null);
               },
               onEnterGalaxy: (rid, gid) => {
                 const r = getReality(rid, state.customRealityDescriptions);
@@ -1272,6 +1275,7 @@ export default function App() {
             const gal = r?.galaxies?.find((g) => g.id === gid);
             if (!r || !gal) return;
             setActiveGalaxyId(gid);
+            actions.setActiveGalaxyScope(gid);
             engineRef.current?.enterGalaxy(rid, gid);
             toast(`⌖ Diving into ${gal.name} — ${r.name}`);
             chime(760);
@@ -1287,13 +1291,16 @@ export default function App() {
             toast(`Quantum Warp: Switched to Reality ${r.name}`);
             chime(880);
             engineRef.current?.resetView();
+            actions.setActiveGalaxyScope(null);
           }}
           onZoomToSystem={() => {
             engineRef.current?.zoomToSystem();
+            actions.setActiveGalaxyScope(null);
             toast('Camera focused on Stellar System');
           }}
           onZoomToHierarchy={(stageIndex) => {
             engineRef.current?.zoomToHierarchy(stageIndex);
+            if (stageIndex <= 2) actions.setActiveGalaxyScope(null);
             chime(720);
           }}
           onZoomIn={() => {
@@ -1375,6 +1382,7 @@ export default function App() {
             toast(`Quantum Warp: Switched to Reality ${r.name}`);
             chime(880);
             engineRef.current?.resetView();
+            actions.setActiveGalaxyScope(null);
           }}
           onInspectLineage={(cluster) => {
             setActiveLineageCluster(cluster);
@@ -1401,6 +1409,7 @@ export default function App() {
               chime(880);
             }
             setActiveGalaxyId(gid);
+            actions.setActiveGalaxyScope(gid);
             engineRef.current?.enterGalaxy(rid, gid);
             toast(`⌖ Diving into ${gal.name} — ${r.name}`);
             chime(760);
@@ -1433,6 +1442,7 @@ export default function App() {
             toast(`Quantum Warp: Traveled into Reality — ${r.name}`);
             chime(880);
             engineRef.current?.resetView();
+            actions.setActiveGalaxyScope(null);
           }}
         />
       )}
@@ -1446,6 +1456,7 @@ export default function App() {
             onClose={() => setActiveLineageCluster(null)}
             onZoomToStage={(stageIndex) => {
               engineRef.current?.zoomToHierarchy(stageIndex);
+              if (stageIndex <= 2) actions.setActiveGalaxyScope(null);
               chime(720);
               setActiveLineageCluster(null);
             }}
@@ -1456,6 +1467,7 @@ export default function App() {
               toast(`Quantum Warp: Traveled into Reality — ${r.name}`);
               chime(880);
               engineRef.current?.resetView();
+              actions.setActiveGalaxyScope(null);
               setActiveLineageCluster(null);
             }}
           />
@@ -1472,6 +1484,7 @@ export default function App() {
             onClose={() => setLineageGalaxy(null)}
             onZoomToStage={(stageIndex) => {
               engineRef.current?.zoomToHierarchy(stageIndex);
+              if (stageIndex <= 2) actions.setActiveGalaxyScope(null);
               chime(720);
               setLineageGalaxy(null);
             }}
@@ -1482,6 +1495,7 @@ export default function App() {
               toast(`Quantum Warp: Traveled into Reality — ${r.name}`);
               chime(880);
               engineRef.current?.resetView();
+              actions.setActiveGalaxyScope(null);
               setLineageGalaxy(null);
             }}
           />
@@ -1505,6 +1519,7 @@ export default function App() {
               chime(880);
             }
             setActiveGalaxyId(gid);
+            actions.setActiveGalaxyScope(gid);
             engineRef.current?.enterGalaxy(rid, gid);
             toast(`⌖ Diving into ${gal.name} — ${r.name}`);
               chime(760);
@@ -1534,6 +1549,7 @@ export default function App() {
             toast(`Quantum Warp: Switched to Reality ${r.name}`);
             chime(880);
             engineRef.current?.resetView();
+            actions.setActiveGalaxyScope(null);
           }}
           onZoomToCore={() => {
             engineRef.current?.zoomToCore();
@@ -1555,6 +1571,7 @@ export default function App() {
               chime(880);
             }
             setActiveGalaxyId(gid);
+            actions.setActiveGalaxyScope(gid);
             engineRef.current?.enterGalaxy(rid, gid);
             toast(`⌖ Diving into ${gal.name} — ${r.name}`);
             chime(760);

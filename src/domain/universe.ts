@@ -127,9 +127,26 @@ export interface RealityBucket {
   vault: VaultFile[];
   vaultTrash: TrashedFile[];
   efs: VfsState;             /* this reality's own Eventide Filesystem */
+  /** per-galaxy private vault worlds, keyed by galaxy id (one galaxy = one
+      user). The home galaxy is absent: it keeps this reality's own vault. */
+  galaxyVaults?: Record<string, GalaxyVaultBucket>;
+}
+/** One galaxy's own vault world (one galaxy = one user): files, trash,
+    accounts, key ring, audit log and filesystem, all private to that
+    galaxy and invisible to every other galaxy in the same reality. */
+export interface GalaxyVaultBucket {
+  vault: VaultFile[];
+  vaultTrash: TrashedFile[];
+  users: VaultUser[];
+  secrets: VaultSecrets | null;
+  audit: AuditEntry[];
+  efs: VfsState;
 }
 export interface UniverseState {
   activeRealityId?: string;
+  /** the galaxy whose isolated realm the user is inside (vault scope);
+      null in the shared band / home view. Runtime + persisted. */
+  activeGalaxyId?: string | null;
   /* Round 14 — physics toggles (persisted; absent flag = ON, no migration) */
   spacetimeLensing?: boolean;  /* Einstein lensing — masses bend the light passing them */
   livingGravity?: boolean;     /* true mutual N-body coupling (osculating elements) */

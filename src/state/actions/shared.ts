@@ -3,7 +3,7 @@
    actions.ts monolith. */
     import type { GalaxyData } from '../../realities/hierarchyTypes';
     import type { VaultFile } from '../../domain/vault';
-    import { state, bucket, newId, listeners, refreshSnapshot } from '../store';
+    import { state, bucket, vbucket, vaultScopeGalaxyId, ensureGalaxyVault, newId, listeners, refreshSnapshot } from '../store';
     import { persistState } from '../persist';
     import { getReality, RAW_REALITIES, computeAllRealities, setRuntimeRealities, folderNameForReality, deriveFolderName, RealityMetaOverride } from '../../realities';
     import { delPayload } from '../../vault';
@@ -26,7 +26,15 @@ export function notifyNoPersist() {
 }
 
 export function audit(msg: string) {
-  state.audit = [...state.audit.slice(-199), { t: Date.now(), msg }];
+  /* scope-aware: inside a non-home galaxy the log lands in that galaxy's
+     own container, never the shared reality log */
+  const gid = vaultScopeGalaxyId();
+  if (gid && state.activeRealityId) {
+    const gv = ensureGalaxyVault(state.activeRealityId, gid);
+    gv.audit = [...gv.audit.slice(-199), { t: Date.now(), msg }];
+  } else {
+    state.audit = [...state.audit.slice(-199), { t: Date.now(), msg }];
+  }
 }
 
 export type PayloadImportStatus = {
@@ -35,7 +43,7 @@ export type PayloadImportStatus = {
 };
 
 function shadowReferencesFiles(fileIds: Set<string>): boolean {
-  return bucket().efs.shadows.some((shadow) => Object.values(shadow.tree).some((node) =>
+  return vbucket().efs.shadows.some((shadow) => Object.values(shadow.tree).some((node) =>
     node.type === 'file' && Boolean(node.fileId) && fileIds.has(node.fileId!),
   ));
 }
@@ -48,8 +56,8 @@ export function deleteUnreferencedPayloads(records: VaultFile[]): void {
     const removedIdsForRef = new Set(records.filter((file) => file.payloadRef === ref).map((file) => file.id));
     const referencesRemovedLive = (file: VaultFile) => file.dedupOf !== undefined && removedIdsForRef.has(file.dedupOf);
     const referencesRemovedTrash = (trash: { item: VaultFile }) => referencesRemovedLive(trash.item);
-    const referencedByLive = bucket().vault.some((file) => file.payloadRef === ref || referencesRemovedLive(file));
-    const referencedByTrash = bucket().vaultTrash.some((trash) => trash.item.payloadRef === ref || referencesRemovedTrash(trash));
+    const referencedByLive = vbucket().vault.some((file) => file.payloadRef === ref || referencesRemovedLive(file));
+    const referencedByTrash = vbucket().vaultTrash.some((trash) => trash.item.payloadRef === ref || referencesRemovedTrash(trash));
     if (!referencedByLive && !referencedByTrash && !shadowReferencesFiles(removedIdsForRef)) {
       void delPayload(ref).catch(() => undefined);
     }
@@ -120,3 +128,12 @@ export function mirrorWarnable(): boolean {
   return isDesktop() || state.diskSync?.connected === true;
 }
 
+
+/** Enters/leaves a galaxy's isolated realm: while a non-home galaxy id is
+    set, the whole vault domain reads and writes that galaxy's own private
+    container (files, trash, filesystem, accounts, key ring, audit log).
+    null returns to the reality's home vault. */
+export function setActiveGalaxyScope(galaxyId: string | null) {
+  state.activeGalaxyId = galaxyId || null;
+  notify();
+}

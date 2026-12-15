@@ -3,7 +3,10 @@
    the snapshot derivation, and the React subscription. Persistence lives in
    ./persist, mutations in ./actions; both read state via the live binding. */
 import { useSyncExternalStore } from 'react';
-import { REALITIES } from '../realities';
+import { REALITIES, getReality } from '../realities';
+import type { GalaxyData } from '../realities/hierarchyTypes';
+import type { VaultFile, TrashedFile, VfsState, VaultUser, VaultSecrets } from '../domain/vault';
+import type { AuditEntry, GalaxyVaultBucket } from '../domain/universe';
 import { createVfs, seedVfs } from '../vault';
 import { VAULT_HOME_FOLDERS } from '../vault/storage/seeds';
 import type { DiskSyncState, RealityBucket, UniverseState, CosmicBody, DiaryEntry } from '../domain/universe';
@@ -99,12 +102,105 @@ export function bucket(): RealityBucket {
   return state.activeRealityId ? ensureBucket(state.activeRealityId) : emptyBucket();
 }
 
+/* ---------------- galaxy-scoped vault (one galaxy = one user) ----------
+   Every non-home galaxy owns a private vault world: files, trash,
+   filesystem, accounts, key ring and audit log, stored under its
+   reality's galaxyVaults map. The home galaxy keeps the reality's own
+   container and the root accounts, so existing data stays exactly where
+   it always lived. Two galaxies inside one reality never see each
+   other's data. */
+
+export function homeGalaxyIdOf(realityId: string | null | undefined): string | null {
+  if (!realityId) return null;
+  const roster =
+    state.customGalaxies?.[realityId] ??
+    getReality(realityId, state.customRealityDescriptions)?.galaxies ??
+    [];
+  return roster.find((g: GalaxyData) => g.isHomeGalaxy)?.id ?? null;
+}
+
+/** The galaxy that owns the vault right now: the entered galaxy, unless it
+    is the home galaxy (the home keeps the reality's own vault). An id the
+    roster no longer knows scopes nothing. */
+export function vaultScopeGalaxyId(): string | null {
+  const rid = state.activeRealityId;
+  const gid = state.activeGalaxyId ?? null;
+  if (!rid || !gid) return null;
+  const roster =
+    state.customGalaxies?.[rid] ??
+    getReality(rid, state.customRealityDescriptions)?.galaxies ??
+    [];
+  const gal = roster.find((g: GalaxyData) => g.id === gid);
+  if (!gal || gal.isHomeGalaxy) return null;
+  return gid;
+}
+
+export function ensureGalaxyVault(realityId: string, galaxyId: string): GalaxyVaultBucket {
+  const rb = ensureBucket(realityId);
+  if (!rb.galaxyVaults) rb.galaxyVaults = {};
+  let gv = rb.galaxyVaults[galaxyId];
+  if (!gv) {
+    const efs = createVfs();
+    seedVfs(efs, VAULT_HOME_FOLDERS);
+    gv = rb.galaxyVaults[galaxyId] = {
+      vault: [], vaultTrash: [], users: [], secrets: null, audit: [], efs,
+    };
+  }
+  return gv;
+}
+
+/** The vault domain's container for the CURRENT scope. Vault actions read
+    and mutate this instead of the reality bucket. Reassignment of vault /
+    vaultTrash must go through setScopeVault / setScopeTrash, never direct
+    field writes on the returned object. */
+export function vbucket(): RealityBucket {
+  const gid = vaultScopeGalaxyId();
+  if (!gid || !state.activeRealityId) return bucket();
+  const gv = ensureGalaxyVault(state.activeRealityId, gid);
+  return {
+    bodies: [], entries: [], connections: [],
+    vault: gv.vault, vaultTrash: gv.vaultTrash, efs: gv.efs,
+  };
+}
+
+/* accounts / key-ring writers route to the active scope */
+export function getScopeUsers(): VaultUser[] {
+  const gid = vaultScopeGalaxyId();
+  if (gid && state.activeRealityId) return ensureGalaxyVault(state.activeRealityId, gid).users;
+  return state.vaultUsers;
+}
+export function setScopeUsers(users: VaultUser[]): void {
+  const gid = vaultScopeGalaxyId();
+  if (gid && state.activeRealityId) ensureGalaxyVault(state.activeRealityId, gid).users = users;
+  else state.vaultUsers = users;
+}
+export function setScopeSecrets(sv: VaultSecrets | null): void {
+  const gid = vaultScopeGalaxyId();
+  if (gid && state.activeRealityId) ensureGalaxyVault(state.activeRealityId, gid).secrets = sv;
+  else state.secrets = sv;
+}
+export function setScopeVault(files: VaultFile[]): void {
+  const gid = vaultScopeGalaxyId();
+  if (gid && state.activeRealityId) ensureGalaxyVault(state.activeRealityId, gid).vault = files;
+  else bucket().vault = files;
+}
+export function setScopeTrash(trash: TrashedFile[]): void {
+  const gid = vaultScopeGalaxyId();
+  if (gid && state.activeRealityId) ensureGalaxyVault(state.activeRealityId, gid).vaultTrash = trash;
+  else bucket().vaultTrash = trash;
+}
+
 export function createSnapshot(s: UniverseState): UniverseState {
   const active = (s.activeRealityId && s.realities?.[s.activeRealityId]) || emptyBucket();
   const descJson = JSON.stringify(s.customRealityDescriptions ?? {});
   if (descJson !== descCache.json) {
     descCache = { json: descJson, view: { ...(s.customRealityDescriptions ?? {}) } };
   }
+  /* galaxy scope (one galaxy = one user): while a non-home galaxy is entered,
+     the vault domain reads from that galaxy's own private container instead
+     of the reality's, so its files, accounts and key ring are its alone. */
+  const gid = s.activeGalaxyId && s.activeRealityId ? vaultScopeGalaxyId() : null;
+  const gv = gid && s.activeRealityId ? ensureGalaxyVault(s.activeRealityId, gid) : null;
   return {
     ...s,
     /* derived views of the active reality's container — the whole app reads
@@ -112,9 +208,11 @@ export function createSnapshot(s: UniverseState): UniverseState {
     bodies: [...active.bodies],
     entries: [...active.entries],
     connections: [...active.connections],
-    vault: [...active.vault],
-    vaultTrash: [...active.vaultTrash],
-    efs: active.efs
+    vault: gv ? [...gv.vault] : [...active.vault],
+    vaultTrash: gv ? [...gv.vaultTrash] : [...active.vaultTrash],
+    efs: gv
+      ? { ...gv.efs, nodes: { ...gv.efs.nodes }, shadows: [...gv.efs.shadows], super: { ...gv.efs.super } }
+      : active.efs
       ? { ...active.efs, nodes: { ...active.efs.nodes }, shadows: [...active.efs.shadows], super: { ...active.efs.super } }
       : createVfs(),
     customRealityDescriptions: descCache.view,
@@ -129,8 +227,9 @@ export function createSnapshot(s: UniverseState): UniverseState {
       : {},
     realityFolders: { ...(s.realityFolders ?? {}) },
     diskSync: s.diskSync ?? EMPTY_DISK_SYNC,
-    vaultUsers: [...s.vaultUsers],
-    audit: [...s.audit],
+    vaultUsers: gv ? [...gv.users] : [...s.vaultUsers],
+    secrets: gv ? gv.secrets : (s.secrets ?? null),
+    audit: gv ? [...gv.audit] : [...s.audit],
   };
 }
 
