@@ -913,6 +913,17 @@ pitchAngle, protostarsCount, spectralClass, habitableZoneAU, worldsCount …). G
 orbitPhase, isHomeGalaxy, lineage }`; clusters add `type: 'Galaxy Cluster' | 'Galaxy Group' |
 'Supercluster Node'`.
 
+**R111 — the dive gate (fixed 2026-12-15):** entering a non-home galaxy dives the
+camera INTO its isolated stellar system (`galaxyDive { endInner: true }` in
+`InnerGalaxySystem.enterGalaxy`). The dive completes when the camera is within 6,800
+units of the galaxy node — but the galaxy frame's focus floor (`node.radius * 2.1`,
+≈8,500) held the camera outside that gate forever, so every non-home entry stalled
+after the Kamui bend (the home galaxy never touches this path). R111: while a dive is
+in flight the floor yields (`Math.min(node.radius * 2.1, 800)`, `engine.ts`
+galaxyFocusId branch), the flip fires inside the disc's reach, and the dial glides on
+to the 140-unit system frame. Verified seeded + forged in the test browser (zero
+console errors). Full report: `docs/ROUND-111-THE-DIVE-THAT-LANDS-2026-12-15.md`.
+
 ### 8.3 Reality lifecycle
 
 - **Switching** = a pure pointer flip: `state.activeRealityId = r.id` + `ensureBucket` — then the

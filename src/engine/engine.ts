@@ -2203,7 +2203,17 @@ export class UniverseEngine {
           }
           galaxyFocusActive = true;
         } else {
-          focusMin = node.radius * 2.1;
+          /* R111 — THE STALLED DIVE. The disc frame's floor (radius*2.1,
+             about 8,500 for the current galaxy visual size) sat OUTSIDE the
+             dive's own completion gate (within 6,800 of the node), so the
+             flight could never finish: the camera flew in, hit its floor,
+             and the entry stalled right after the Kamui bend — for EVERY
+             non-home galaxy, forged or seeded. While a dive is in flight
+             the floor yields (small enough to cross the gate); the flip to
+             the inner system fires the frame the camera is inside the
+             disc's reach, and the leftover dial glide to the 140-unit
+             system frame is imperceptible at these distances. */
+          focusMin = this.galaxyDive && !this.galaxyInnerFocus ? Math.min(node.radius * 2.1, 800) : node.radius * 2.1;
           focusMax = 90000; /* released on zoom-out toward the cluster stage */
           focusRadiusParam = node.radius;
           galaxyFocusActive = true;
