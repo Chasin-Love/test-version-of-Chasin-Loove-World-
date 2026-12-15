@@ -46,6 +46,17 @@ export class BlackHoleSystem {
   raymarchStoodDown = false;
   raymarchFlaps = 0;
   private _rmAwayFrames = 0;
+  /* ROUND 110 — the post-portal grace. The guard pauses inside a portal, but
+     the moment it closes the reverse tear, the environment unmount and the
+     camera restore are still churning heavy frames; a fresh 3 s window
+     started right there blamed that churn on the hole and stood the tier
+     down after a planet visit — the "closed the planet, the hole is gone"
+     report. Exit grace now shields the first seconds after any portal
+     closes, and the frame-budget breaker never turns PERMANENT again: it
+     always re-arms on the fly-away watcher, because a vanishing hole is
+     worse than a briefly absent one. */
+  private _rmWasInPortal = false;
+  private _rmPortalGrace = 0;
   private _camMemTimer = 0;
   _camMemLast: Omit<CameraMemory, 'savedAt'> | null = null;
   pixelRatioBase = 1;
@@ -159,7 +170,22 @@ export class BlackHoleSystem {
     /* Round 20.1 — portal dives (vault entry, reality work) have their own
        heavy frame moments; they must never be blamed on the geodesic tier
        and stand it down permanently */
-    if (this.portal.phase !== 'idle') { this._rmGuardFrames = 0; this._rmGuardAccum = 0; return; }
+    if (this.portal.phase !== 'idle') {
+      this._rmWasInPortal = true;
+      this._rmGuardFrames = 0; this._rmGuardAccum = 0;
+      return;
+    }
+    if (this._rmWasInPortal) {
+      this._rmWasInPortal = false;
+      this._rmPortalGrace = 4;
+      this._rmGuardFrames = 0; this._rmGuardAccum = 0;
+      return;
+    }
+    if (this._rmPortalGrace > 0) {
+      this._rmPortalGrace -= dt;
+      this._rmGuardFrames = 0; this._rmGuardAccum = 0;
+      return;
+    }
 
     /* ROUND 61 — the boot grace. The breaker's 3 s sampling window used to
        include the app's very first seconds, when shader compilation and
@@ -181,18 +207,17 @@ export class BlackHoleSystem {
       this._rmGuardAccum = 0;
       if (avg > 0.055) {
         this.raymarchFlaps++;
+        /* ROUND 110 — no third strike into PERMANENT: the breaker always
+           re-arms via the away-watcher. Only a real hole-shader failure
+           still disarms the tier for the session. */
+        this.raymarchStoodDown = true;
+        this.setAllGeodesic(false);
         if (this.raymarchFlaps >= 3) {
-          console.warn('[universe] geodesic black hole exceeded the frame budget three times — the hole hides itself for this session');
-          this.raymarchDisabled = true;
-          this.raymarchDisableReason = 'frame-budget-3-strikes';
-          this.setAllGeodesic(false);
-          setRaymarchStatus('fallback', 'frame-budget-3-strikes');
+          console.warn('[universe] geodesic black hole exceeded the frame budget again — standing down; it re-arms when you fly away from the hole and come back');
         } else {
           console.warn(`[universe] geodesic black hole exceeded the frame budget — standing down for this visit (fly away and return to retry; ${3 - this.raymarchFlaps} retries left)`);
-          this.raymarchStoodDown = true;
-          this.setAllGeodesic(false);
-          setRaymarchStatus('fallback', 'frame-budget');
         }
+        setRaymarchStatus('fallback', 'frame-budget');
       }
       return;
     }

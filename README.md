@@ -789,14 +789,21 @@ Zero custom-GLSL risk: pure meshes + baked 2048² canvas textures. `rs = 0.62·R
   mesa offscreen / basic render / software).
 - **Attach:** both `hole` and `vault` bodies get composite + raymarch overlay; on successful
   attach the composite immediately `setCinematic(true)` and the vault's lattice torii hide.
-- **Shader-error disarm:** `renderer.debug.onShaderError` dispatches `eventide-shader-error`,
-  sets `raymarchDisabled = true`, restores the FULL composite (torii included); App toasts on the
+- **Shader-error disarm (R110 scoped):** `renderer.debug.onShaderError` dispatches
+  `eventide-shader-error` ONLY when the failing shader carries one of the hole's own shader
+  markers (`HOLE_SHADER_MARKERS`: uCamPos / uSpin / uAccretion / bh- / blackhole-); any OTHER
+  shader failure in the app must never touch the tier. A hole-shader failure still sets
+  `raymarchDisabled = true`, restores the FULL composite (torii included); App toasts on the
   same channel.
-- **Frame-budget circuit breaker (`guardRaymarch`):** skips while a portal is active or no hole
-  is "on stage" (within `radius·0.62·120` world units); over 180 accumulated frames (~3 s) if
-  **average dt > 0.055 s (55 ms ≈ 18 fps floor)** → one-way stand-down for the session.
-  *(Known stale comment: `capability.ts` still says "~34 ms" — the operative threshold is 55 ms
-  in `engine.ts`; fix the comment, not the value.)*
+- **Frame-budget circuit breaker (`guardRaymarch`, R110 law):** skips while a portal is active
+  or no hole is "on stage" (within `radius·0.62·120` world units); over 180 accumulated frames
+  (~3 s) if **average dt > 0.055 s (55 ms ≈ 18 fps floor)** → strike. One strike or two = a
+  temporary stand-down that clears when the hole is next truly on stage; **three strikes = a
+  third stand-down that ALWAYS re-arms** via the away-watcher after ~300 frames (~5 s) away —
+  the breaker is never permanent again (a vanished hole is worse than a briefly absent one).
+  The first **4 s after any portal closes** are granted (`_rmPortalGrace`): the heavy compositing
+  moments right after an exit are not blamed on the hole. Only a hole-shader failure disarms the
+  tier for the whole session. *(Fixed stale comment: `capability.ts` now says 55 ms; flag retired.)*
 - **Quality change:** switching to any tier below cinematic disables all raymarch holes and
   restores composites.
 
@@ -1330,8 +1337,8 @@ A rebuild is complete when ALL of these are true:
 
 ### 13.3 Known stale-comment flags (fix the comment, not the code)
 
-1. `capability.ts` says the frame-budget breaker stands down past "~34 ms" — the operative
-   threshold is **55 ms avg over 180 frames** (`engine.ts guardRaymarch`).
+1. *(RETIRED R110)* — `capability.ts` now states the real 55 ms threshold.
+
 2. `physicsEngine.ts` comment says "the vault −12°" — Eventide's authored incl is **−0.18 rad
    (≈ −10.3°)** in the seed.
 3. The old README claimed 10 cosmological scales and 8 canonical realities — the truth is

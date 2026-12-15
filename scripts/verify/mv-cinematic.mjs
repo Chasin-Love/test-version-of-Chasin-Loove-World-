@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ executablePath: '/workspace/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell', args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errs = [];
+page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0,150)); });
+page.on('pageerror', e => errs.push('PAGEERROR ' + String(e).slice(0,150)));
+await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.evaluate(() => localStorage.setItem('my-universe:quality:v1', 'cinematic'));
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(25000);
+await page.evaluate(() => window.__ENGINE__.zoomToMultiverse());
+await page.waitForTimeout(60000);
+const a = await page.evaluate(() => { const e = window.__ENGINE__; return { stage: e.cosmicStage, zoomT: e.rig.zoomT, dist: e.rig.dist() }; });
+console.log('CIN-A', JSON.stringify(a));
+await page.screenshot({ path: 'scripts/verify/mv-d-cinematic.png', timeout: 90000 });
+console.log('ERRS', JSON.stringify(errs.slice(0,10)));
+await browser.close();

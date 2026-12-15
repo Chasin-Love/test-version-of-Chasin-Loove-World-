@@ -118,7 +118,7 @@ export function isSoftwareRasterizer(): boolean {
  *  years ago was the whole Cinematic tier — pixelRatio 2 + richer particles).
  *  Safety now comes from the runtime nets, not the tier: the shader-error
  *  hook disarms the tier on any compile failure, and the engine's frame-budget
- *  circuit breaker stands it down if the average frame drifts past ~34 ms. */
+ *  circuit breaker stands it down if the average frame drifts past 55 ms avg over 180 frames. */
 export function canUseRaymarchBlackHole(): boolean {
   const cap = probeCapability();
   if (cap.tier === 'low') return false;

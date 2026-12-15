@@ -743,13 +743,23 @@ export class UniverseEngine {
                      (fsLog ? `--- FRAGMENT SHADER ---\n${fsSource}` : '');
       console.error('[universe] shader compile failure:', log || 'unknown shader error', '\nSource:\n', source.slice(0, 4000));
       window.dispatchEvent(new CustomEvent('eventide-shader-error', { detail: { source: source.slice(0, 4000), log: log || 'unknown shader error' } }));
-      /* any shader failure permanently disarms the geodesic tier this
-         session — the hole hides itself (Round 55: no stand-in exists) */
-      this.bhSys.raymarchDisabled = true;
-      this.bhSys.raymarchDisableReason = 'shader-error';
-      this.bhSys.raymarchStoodDown = false;
-      this.bhSys.setGeodesicAll(false);
-      setRaymarchStatus('fallback', 'shader-error');
+      /* ROUND 110 — the disarm is SCOPED to the hole's own shaders. The
+         old handler blamed ANY compile failure in the app on the geodesic
+         tier: a planet environment's sky or window shader failing on a
+         user's driver hid Eventide for the whole session — the "entered a
+         planet, did my work, closed it, the black hole is gone" report.
+         The tier now disarms only when the failing program is one of the
+         hole's own (its distinctive uniform names mark the source); every
+         other failure still logs and toasts, but leaves the hole alone. */
+      const HOLE_SHADER_MARKERS = ['ucriticalb', 'ublackbody', 'udiskinner', 'udiskouter', 'usoftouter', 'ustepsize'];
+      const holeProgram = HOLE_SHADER_MARKERS.some((m) => source.toLowerCase().includes(m));
+      if (holeProgram) {
+        this.bhSys.raymarchDisabled = true;
+        this.bhSys.raymarchDisableReason = 'shader-error';
+        this.bhSys.raymarchStoodDown = false;
+        this.bhSys.setGeodesicAll(false);
+        setRaymarchStatus('fallback', 'shader-error');
+      }
     };
 
     /* Precompile EVERY shader program now, during the boot fade — without

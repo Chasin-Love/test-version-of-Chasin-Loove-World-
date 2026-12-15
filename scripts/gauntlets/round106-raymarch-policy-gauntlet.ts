@@ -67,8 +67,11 @@ expect('shader failure disarms Auto', { disabledReason: 'shader-error' }, {
 expect('shader failure disarms Always On', { override: 'on', disabledReason: 'shader-error', activationReason: 'override-on' }, {
   enabled: false, state: 'fallback', reason: 'shader-error', clearStandDown: false,
 });
-expect('three breaker strikes remain a permanent safety disarm', { disabledReason: 'frame-budget-3-strikes' }, {
-  enabled: false, state: 'fallback', reason: 'frame-budget-3-strikes', clearStandDown: false,
+/* R110 — the breaker never sets a frame-budget permanent reason anymore;
+   the policy keeps disarming ANY permanent reason it is ever handed (the
+   safety net now belongs to a real hole-shader failure alone). */
+expect('any permanent disable reason still disarms the policy', { disabledReason: 'shader-error' }, {
+  enabled: false, state: 'fallback', reason: 'shader-error', clearStandDown: false,
 });
 expect('Off remains authoritative even when another disarm is present', { override: 'off', disabledReason: 'shader-error' }, {
   enabled: false, state: 'off', reason: 'override-off', clearStandDown: false,
